@@ -791,8 +791,14 @@ struct mmvq_q8_1_packed_k_layout_policy {
     static_assert(q8_1_blocks_per_x_block == 8);
     static_assert(lanes_per_block == 4);
 
-    static constexpr __host__ __device__ int nwarps(int, mmvq_parameter_table_id, bool = false, bool = false) {
-        return threads_per_layout <= WARP_SIZE ? 1 : threads_per_layout / WARP_SIZE;
+    // The dot's thread mapping (tid/lanes_per_block, strided by blocks_per_iter) is correct for any
+    // warp count; threads_per_layout only constrains the quantize kernel. Run at the arch table's
+    // warp count when it is wider, so the layout path keeps the occupancy the standard path has.
+    static constexpr __host__ __device__ int nwarps(
+            int ncols_dst, mmvq_parameter_table_id table_id, bool small_k = false, bool halve_iters = false) {
+        const int min_warps = threads_per_layout <= WARP_SIZE ? 1 : threads_per_layout / WARP_SIZE;
+        const int table_warps = calc_nwarps(type, ncols_dst, table_id, small_k, halve_iters);
+        return table_warps > min_warps ? table_warps : min_warps;
     }
 
     static constexpr __host__ __device__ int rows_per_block(int, mmvq_parameter_table_id, bool = false, int = 1) {
