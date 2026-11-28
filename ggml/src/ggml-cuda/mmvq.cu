@@ -846,6 +846,9 @@ template <ggml_type type>
 static constexpr int mmvq_packed_k_layout_block_size_for_type() {
     static_assert(type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K || type == GGML_TYPE_Q6_K);
 
+    if constexpr (mmvq_type_supports_q8_1_layout<type, MMVQ_Q8_1_LAYOUT_BLOCK_SIZE_256>()) {
+        return MMVQ_Q8_1_LAYOUT_BLOCK_SIZE_256;
+    }
     if constexpr (mmvq_type_supports_q8_1_layout<type, MMVQ_Q8_1_LAYOUT_BLOCK_SIZE_128>()) {
         return MMVQ_Q8_1_LAYOUT_BLOCK_SIZE_128;
     }
